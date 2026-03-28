@@ -1,7 +1,8 @@
 import json
 import uuid
+
 import pytest
-from unittest.mock import patch, mock_open
+
 from src.adapters.file import FileTaskSource
 from src.models.task import Task
 
@@ -15,7 +16,10 @@ class TestFileTaskSourceInit:
 
 class TestFileTaskSourceGetTasks:
     def test_returns_tasks_from_valid_json_list(self, tmp_path):
-        data = [{"name": "task1"}, {"name": "task2"}]
+        data = [
+            {"description": "task1", "priority": 1},
+            {"description": "task2", "priority": 2},
+        ]
         file = tmp_path / "tasks.json"
         file.write_text(json.dumps(data))
 
@@ -25,7 +29,7 @@ class TestFileTaskSourceGetTasks:
         assert len(result) == 2
 
     def test_each_result_is_task_instance(self, tmp_path):
-        data = [{"name": "task1"}]
+        data = [{"description": "task1", "priority": 1}]
         file = tmp_path / "tasks.json"
         file.write_text(json.dumps(data))
 
@@ -34,18 +38,23 @@ class TestFileTaskSourceGetTasks:
 
         assert isinstance(result[0], Task)
 
-    def test_task_payload_matches_json_entry(self, tmp_path):
-        data = [{"title": "do laundry", "priority": 2}]
+    def test_task_description_matches_json_entry(self, tmp_path):
+        data = [{"description": "do laundry", "priority": 2}]
         file = tmp_path / "tasks.json"
         file.write_text(json.dumps(data))
 
         source = FileTaskSource(str(file))
         result = list(source.get_tasks())
 
-        assert result[0].payload == {"title": "do laundry", "priority": 2}
+        assert result[0].description == "do laundry"
+        assert result[0].priority == 2
 
     def test_each_task_gets_unique_uuid(self, tmp_path):
-        data = [{"n": 1}, {"n": 2}, {"n": 3}]
+        data = [
+            {"description": "t1", "priority": 1},
+            {"description": "t2", "priority": 2},
+            {"description": "t3", "priority": 3},
+        ]
         file = tmp_path / "tasks.json"
         file.write_text(json.dumps(data))
 
@@ -56,7 +65,7 @@ class TestFileTaskSourceGetTasks:
         assert len(set(ids)) == 3
 
     def test_each_task_id_is_uuid(self, tmp_path):
-        data = [{"x": 1}]
+        data = [{"description": "test", "priority": 1}]
         file = tmp_path / "tasks.json"
         file.write_text(json.dumps(data))
 
@@ -91,7 +100,7 @@ class TestFileTaskSourceGetTasks:
         assert result == []
 
     def test_returns_iterator(self, tmp_path):
-        data = [{"a": 1}]
+        data = [{"description": "test", "priority": 1}]
         file = tmp_path / "tasks.json"
         file.write_text(json.dumps(data))
 

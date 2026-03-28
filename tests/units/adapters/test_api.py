@@ -1,7 +1,8 @@
 import uuid
-import pytest
 from unittest.mock import patch, MagicMock
+
 import requests
+
 from src.adapters.api import ApiTaskSource
 from src.models.task import Task
 
@@ -22,7 +23,10 @@ class TestApiTaskSourceGetTasks:
         return mock_resp
 
     def test_returns_tasks_from_list_response(self):
-        mock_resp = self._mock_response([{"name": "task1"}, {"name": "task2"}])
+        mock_resp = self._mock_response([
+            {"description": "task1", "priority": 1},
+            {"description": "task2", "priority": 2},
+        ])
         with patch("requests.get", return_value=mock_resp):
             source = ApiTaskSource("https://example.com/tasks")
             result = list(source.get_tasks())
@@ -30,24 +34,28 @@ class TestApiTaskSourceGetTasks:
         assert len(result) == 2
 
     def test_each_result_is_task_instance(self):
-        mock_resp = self._mock_response([{"name": "task1"}])
+        mock_resp = self._mock_response([{"description": "task1", "priority": 1}])
         with patch("requests.get", return_value=mock_resp):
             source = ApiTaskSource("https://example.com/tasks")
             result = list(source.get_tasks())
 
         assert isinstance(result[0], Task)
 
-    def test_task_payload_matches_api_entry(self):
-        payload_data = {"title": "fix bug", "priority": 1}
-        mock_resp = self._mock_response([payload_data])
+    def test_task_description_matches_api_entry(self):
+        mock_resp = self._mock_response([{"description": "fix bug", "priority": 1}])
         with patch("requests.get", return_value=mock_resp):
             source = ApiTaskSource("https://example.com/tasks")
             result = list(source.get_tasks())
 
-        assert result[0].payload == payload_data
+        assert result[0].description == "fix bug"
+        assert result[0].priority == 1
 
     def test_each_task_gets_unique_uuid(self):
-        mock_resp = self._mock_response([{"n": 1}, {"n": 2}, {"n": 3}])
+        mock_resp = self._mock_response([
+            {"description": "t1", "priority": 1},
+            {"description": "t2", "priority": 2},
+            {"description": "t3", "priority": 3},
+        ])
         with patch("requests.get", return_value=mock_resp):
             source = ApiTaskSource("https://example.com/tasks")
             result = list(source.get_tasks())
@@ -56,7 +64,7 @@ class TestApiTaskSourceGetTasks:
         assert len(set(ids)) == 3
 
     def test_each_task_id_is_uuid(self):
-        mock_resp = self._mock_response([{"x": 1}])
+        mock_resp = self._mock_response([{"description": "test", "priority": 1}])
         with patch("requests.get", return_value=mock_resp):
             source = ApiTaskSource("https://example.com/tasks")
             result = list(source.get_tasks())
@@ -113,7 +121,7 @@ class TestApiTaskSourceGetTasks:
         mock_get.assert_called_once_with("https://example.com/tasks", timeout=10)
 
     def test_returns_iterator(self):
-        mock_resp = self._mock_response([{"a": 1}])
+        mock_resp = self._mock_response([{"description": "test", "priority": 1}])
         with patch("requests.get", return_value=mock_resp):
             source = ApiTaskSource("https://example.com/tasks")
             result = source.get_tasks()

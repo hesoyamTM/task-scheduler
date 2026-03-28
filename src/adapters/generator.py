@@ -1,19 +1,20 @@
 from typing import Iterator
-from src.models.task import Task
 import uuid
+
+from src.models.task import Task
 
 
 class GeneratorTaskSource:
-    """Task source that generates tasks"""
+    """Task source that generates tasks programmatically"""
 
     def __init__(self, task_count: int):
         self.task_count = task_count
 
     def get_tasks(self) -> Iterator[Task]:
-        """Get tasks from genetator"""
-
-        def generate_task():
-            return Task(uuid.uuid4(), {"payload": "payload"})
-
-        for _ in range(self.task_count):
-            yield generate_task()
+        """Yield ``task_count`` synthetic tasks with cycling priorities (1–5)"""
+        for i in range(self.task_count):
+            yield Task(
+                task_id=uuid.uuid4(),
+                description=f"Generated task {i + 1}",
+                priority=(i % 5) + 1,
+            )

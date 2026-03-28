@@ -5,8 +5,14 @@ from src.controller.cli.cli import CLI
 from src.models.task import Task
 
 
-def make_task(payload=None):
-    return Task(id=uuid.uuid4(), payload=payload or {"key": "value"})
+def make_task(**kwargs):
+    defaults = {
+        "task_id": uuid.uuid4(),
+        "description": "Test task",
+        "priority": 3,
+    }
+    defaults.update(kwargs)
+    return Task(**defaults)
 
 
 class TestCLIInit:
@@ -28,8 +34,8 @@ class TestCLIRun:
         mock_service.get_tasks.assert_called_once()
 
     def test_run_prints_each_task(self, capsys):
-        task1 = make_task({"name": "task one"})
-        task2 = make_task({"name": "task two"})
+        task1 = make_task(description="task one")
+        task2 = make_task(description="task two")
         mock_service = MagicMock()
         mock_service.get_tasks.return_value = [task1, task2]
         cli = CLI(mock_service)

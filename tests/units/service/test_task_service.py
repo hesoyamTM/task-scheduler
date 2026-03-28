@@ -1,18 +1,23 @@
 import uuid
+
 import pytest
-from unittest.mock import MagicMock
+
 from src.service.task_service import TaskService
 from src.service.interfaces import TaskSource
 from src.models.task import Task
 
 
-def make_task(payload=None):
-    return Task(id=uuid.uuid4(), payload=payload or {"key": "value"})
+def make_task(**kwargs):
+    defaults = {
+        "task_id": uuid.uuid4(),
+        "description": "Test task",
+        "priority": 3,
+    }
+    defaults.update(kwargs)
+    return Task(**defaults)
 
 
 class MockTaskSource:
-    """A valid TaskSource implementation for testing"""
-
     def __init__(self, tasks=None):
         self._tasks = tasks or []
 
@@ -21,8 +26,6 @@ class MockTaskSource:
 
 
 class NotATaskSource:
-    """An object that does not implement TaskSource protocol"""
-
     def fetch(self):
         return []
 
@@ -75,8 +78,8 @@ class TestTaskServiceGetTasks:
         assert result == tasks
 
     def test_get_tasks_multiple_sources_merges_tasks(self):
-        task1 = make_task({"source": "one"})
-        task2 = make_task({"source": "two"})
+        task1 = make_task(description="Source one")
+        task2 = make_task(description="Source two")
         source1 = MockTaskSource([task1])
         source2 = MockTaskSource([task2])
         service = TaskService()
@@ -101,7 +104,7 @@ class TestTaskServiceGetTasks:
     def test_get_tasks_skips_invalid_source(self):
         invalid_source = NotATaskSource()
         service = TaskService()
-        service.task_sources.append(invalid_source)
+        service.task_sources.append(invalid_source)  # type: ignore[attr-defined]
 
         result = service.get_tasks()
 
@@ -112,7 +115,7 @@ class TestTaskServiceGetTasks:
         valid_source = MockTaskSource([task])
         invalid_source = NotATaskSource()
         service = TaskService()
-        service.task_sources.append(invalid_source)
+        service.task_sources.append(invalid_source)  # type: ignore[attr-defined]
         service.add_task_source(valid_source)
 
         result = service.get_tasks()

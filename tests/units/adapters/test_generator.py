@@ -1,5 +1,5 @@
 import uuid
-import pytest
+
 from src.adapters.generator import GeneratorTaskSource
 from src.models.task import Task
 
@@ -56,13 +56,13 @@ class TestGeneratorTaskSourceGetTasks:
 
         assert len(set(ids)) == 10
 
-    def test_each_task_has_payload(self):
+    def test_each_task_has_description(self):
         source = GeneratorTaskSource(3)
         result = list(source.get_tasks())
 
         for task in result:
-            assert isinstance(task.payload, dict)
-            assert len(task.payload) > 0
+            assert isinstance(task.description, str)
+            assert len(task.description) > 0
 
     def test_get_tasks_is_iterator(self):
         source = GeneratorTaskSource(3)
