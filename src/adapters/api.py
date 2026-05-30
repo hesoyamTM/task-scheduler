@@ -11,6 +11,7 @@ class ApiTaskSource:
     """Task source that fetches tasks from a remote HTTP API"""
 
     def __init__(self, api_url: str):
+        """Store the ``api_url`` this source will fetch tasks from."""
         self.api_url = api_url
 
     def get_tasks(self) -> Iterator[Task]:
@@ -25,8 +26,9 @@ class ApiTaskSource:
                 for item in data:
                     yield Task(
                         task_id=uuid.uuid4(),
-                        description=item.get("description", "API task"),
+                        description=item.get("description", "API task "),
                         priority=item.get("priority", 3),
+                        payload=item,
                     )
 
             else:

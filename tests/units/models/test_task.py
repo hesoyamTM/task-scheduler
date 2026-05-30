@@ -232,13 +232,13 @@ class TestNonDataDescriptor:
     def test_info_returns_formatted_string(self):
         task = Task(task_id=uuid.uuid4(), description="Deploy app", priority=2)
 
-        assert task.info == "[pending] Deploy app (priority=2)"
+        assert task.info == "[pending] Deploy app (priority=2) (payload=None)"
 
     def test_info_reflects_status_change(self):
         task = Task(task_id=uuid.uuid4(), description="Deploy app", priority=2)
         task.status = TaskStatus.IN_PROGRESS
 
-        assert task.info == "[in_progress] Deploy app (priority=2)"
+        assert task.info == "[in_progress] Deploy app (priority=2) (payload=None)"
 
     def test_info_can_be_overridden_on_instance(self):
         task = Task(task_id=uuid.uuid4(), description="Deploy app", priority=2)

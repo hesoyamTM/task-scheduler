@@ -1,6 +1,6 @@
 .PHONY: run
 run:
-	python3 -m src.main
+	PYTHON_GIL=0 uv run python -X gil=0 -m src.main
 
 .PHONY: test
 test:

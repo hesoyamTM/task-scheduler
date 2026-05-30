@@ -1,8 +1,9 @@
 import uuid
-import pytest
-from unittest.mock import MagicMock, patch
+
 from src.controller.cli.cli import CLI
 from src.models.task import Task
+from src.runtime.channel import Channel
+from src.runtime.scheduler import scheduler
 
 
 def make_task(**kwargs):
@@ -15,61 +16,58 @@ def make_task(**kwargs):
     return Task(**defaults)
 
 
+class FakeTaskService:
+    """A task service backed by a pre-filled, already-closed channel."""
+
+    def __init__(self, tasks):
+        self.channel = Channel()
+        for task in tasks:
+            self.channel.send(task)
+        self.channel.close()
+        self.calls = 0
+
+    def get_task_channel(self) -> Channel:
+        self.calls += 1
+        return self.channel
+
+
+def run_cli(cli: CLI) -> None:
+    scheduler.run_coroutine(cli.run())
+    scheduler.run()
+
+
 class TestCLIInit:
     def test_stores_task_service(self):
-        mock_service = MagicMock()
-        cli = CLI(mock_service)
+        service = FakeTaskService([])
+        cli = CLI(service)
 
-        assert cli.task_service is mock_service
+        assert cli.task_service is service
 
 
 class TestCLIRun:
-    def test_run_calls_get_tasks(self, capsys):
-        mock_service = MagicMock()
-        mock_service.get_tasks.return_value = []
-        cli = CLI(mock_service)
+    def test_run_requests_the_task_channel(self):
+        service = FakeTaskService([])
+        cli = CLI(service)
 
-        cli.run()
+        run_cli(cli)
 
-        mock_service.get_tasks.assert_called_once()
+        assert service.calls == 1
 
     def test_run_prints_each_task(self, capsys):
         task1 = make_task(description="task one")
         task2 = make_task(description="task two")
-        mock_service = MagicMock()
-        mock_service.get_tasks.return_value = [task1, task2]
-        cli = CLI(mock_service)
+        cli = CLI(FakeTaskService([task1, task2]))
 
-        cli.run()
+        run_cli(cli)
 
-        captured = capsys.readouterr()
-        assert str(task1) in captured.out
-        assert str(task2) in captured.out
+        out = capsys.readouterr().out
+        assert "task one" in out
+        assert "task two" in out
 
-    def test_run_with_empty_task_list(self, capsys):
-        mock_service = MagicMock()
-        mock_service.get_tasks.return_value = []
-        cli = CLI(mock_service)
+    def test_run_reports_when_channel_closes(self, capsys):
+        cli = CLI(FakeTaskService([]))
 
-        cli.run()
+        run_cli(cli)
 
-        captured = capsys.readouterr()
-        assert captured.out.strip() == "Running CLI"
-
-    def test_run_handles_service_exception_gracefully(self, capsys):
-        mock_service = MagicMock()
-        mock_service.get_tasks.side_effect = RuntimeError("Service failure")
-        cli = CLI(mock_service)
-
-        cli.run()
-
-    def test_run_prints_single_task(self, capsys):
-        task = make_task()
-        mock_service = MagicMock()
-        mock_service.get_tasks.return_value = [task]
-        cli = CLI(mock_service)
-
-        cli.run()
-
-        captured = capsys.readouterr()
-        assert str(task) in captured.out
+        out = capsys.readouterr().out
+        assert "Channel closed" in out

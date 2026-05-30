@@ -11,6 +11,7 @@ class FileTaskSource:
     """Task source that reads tasks from a JSON file"""
 
     def __init__(self, file_path: str):
+        """Store the ``file_path`` of the JSON file to read tasks from."""
         self.file_path = file_path
 
     def get_tasks(self) -> Iterator[Task]:
@@ -23,6 +24,7 @@ class FileTaskSource:
                         task_id=uuid.uuid4(),
                         description=item.get("description", "No description"),
                         priority=item.get("priority", 3),
+                        payload=item.get("payload", {}),
                     )
         except FileNotFoundError:
             logger.error(f"File {self.file_path} not found")

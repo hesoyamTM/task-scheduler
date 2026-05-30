@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime, timezone
+from typing import Optional, Any
 from enum import Enum
 
 from src.models.descriptors import BoundedInteger, TaskInfoDescriptor, ValidatedString
@@ -35,6 +36,7 @@ class Task:
         task_id: uuid.UUID,
         description: str,
         priority: int,
+        payload: Optional[dict] = None,
         status: TaskStatus = TaskStatus.PENDING,
     ) -> None:
         """Create a new Task"""
@@ -51,6 +53,12 @@ class Task:
         self.priority = priority
         self._status = status
         self._created_at = datetime.now(timezone.utc)
+        self._payload = payload
+
+    @property
+    def payload(self) -> Optional[dict]:
+        """Additional information about the task. Read-only"""
+        return self._payload
 
     @property
     def id(self) -> uuid.UUID:
@@ -86,13 +94,17 @@ class Task:
         return self._status == TaskStatus.PENDING
 
     def __str__(self) -> str:
+        """Return a readable, single-line description of the task."""
         return (
             f"Task(id={self._id}, description={self.description!r}, "
-            f"priority={self.priority}, status={self._status.value})"
+            f"priority={self.priority}, status={self._status.value}) "
+            f"payload={self.payload!r}"
         )
 
     def __repr__(self) -> str:
+        """Return an unambiguous representation of the task for debugging."""
         return (
             f"Task(task_id={self._id!r}, description={self.description!r}, "
-            f"priority={self.priority!r}, status={self._status!r})"
+            f"priority={self.priority!r}, status={self._status!r}) "
+            f"payload={self.payload!r}"
         )
