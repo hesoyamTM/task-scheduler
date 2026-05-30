@@ -5,6 +5,7 @@ from src.adapters.generator import GeneratorTaskSource
 from src.service.interfaces import TaskSource
 from src.controller.cli.cli import CLI
 from src.controller.cli.base import CLIBase
+import asyncio
 
 
 def main():
